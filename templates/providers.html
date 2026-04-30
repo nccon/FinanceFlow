@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Providers — FinanceFlow{% endblock %}
+{% block page_title %}Providers{% endblock %}
+{% block topbar_actions %}{% if has_perm(me,'manage_providers') %}<button class="btn btn-primary btn-sm" onclick="openModal('addProvModal')">+ Add Provider</button>{% endif %}{% endblock %}
+{% block content %}
+<div class="company-grid">
+{% for p in providers %}
+<div class="company-card">
+  <div class="company-card-top">
+    <div class="company-avatar" style="background:var(--amber)">{{ p.name[0].upper() }}</div>
+    <div>
+      <div class="company-card-name">{{ p.name }}</div>
+      <div class="muted text-sm">{{ p.description or 'No description' }}</div>
+    </div>
+    {% if has_perm(me,'manage_providers') %}
+    <button class="icon-btn danger ml-auto" onclick="delProv({{ p.id }},'{{ p.name }}')">🗑</button>
+    {% endif %}
+  </div>
+  <div class="company-stats">
+    <div class="co-stat"><div class="co-stat-val">{{ p.inv_count }}</div><div class="co-stat-lbl">Invoices</div></div>
+    <div class="co-stat"><div class="co-stat-val">€{{ "{:,.0f}".format(p.total_spend) }}</div><div class="co-stat-lbl">Total Billed</div></div>
+  </div>
+  <a href="/invoices?search={{ p.name }}" class="btn btn-outline btn-block mt8">View Invoices →</a>
+</div>
+{% endfor %}
+{% if not providers %}<div class="empty-lg"><p>No providers yet. Providers are added when you upload invoices.</p></div>{% endif %}
+</div>
+
+<div class="modal-overlay" id="addProvModal">
+  <div class="modal modal-sm">
+    <div class="modal-hdr"><h3>Add Provider</h3><button class="modal-x" onclick="closeModal('addProvModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="fgroup"><label class="flabel required">Name</label><input id="p_name" class="finput" placeholder="Provider name"></div>
+      <div class="fgroup"><label class="flabel">Description</label><input id="p_desc" class="finput" placeholder="Optional"></div>
+    </div>
+    <div class="modal-ftr"><button class="btn btn-ghost" onclick="closeModal('addProvModal')">Cancel</button><button class="btn btn-primary" onclick="addProv()">Add</button></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function addProv(){
+  const r=await fetch('/api/providers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:document.getElementById('p_name').value,description:document.getElementById('p_desc').value})});
+  const d=await r.json();
+  if(d.ok){showToast('Provider added');location.reload();}else showToast(d.error,'error');
+}
+async function delProv(id,name){
+  if(!confirm(`Delete "${name}"?`))return;
+  const r=await fetch(`/api/providers/${id}`,{method:'DELETE'});
+  const d=await r.json();
+  if(d.ok){showToast('Deleted');location.reload();}else showToast(d.error,'error');
+}
+</script>
+{% endblock %}

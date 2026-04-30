@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Invoices — FinanceFlow{% endblock %}
+{% block page_title %}Invoices{% endblock %}
+{% block topbar_actions %}
+{% if has_perm(me,'manage_invoices') %}<a href="/invoices/upload" class="btn btn-primary btn-sm">+ Upload Invoice</a>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="filter-bar">
+  <form method="get" class="filter-form">
+    <input name="search" value="{{ search }}" class="finput" placeholder="Search invoices, providers..." style="max-width:260px">
+    <select name="company" class="finput" style="max-width:200px">
+      <option value="">All Companies</option>
+      {% for c in companies %}<option value="{{ c.id }}" {% if company_f==c.id|string %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-outline btn-sm">Filter</button>
+    {% if search or company_f %}<a href="/invoices" class="btn btn-ghost btn-sm">Clear</a>{% endif %}
+  </form>
+  <span class="muted">{{ invoices|length }} result{% if invoices|length!=1 %}s{% endif %}</span>
+</div>
+<div class="card">
+{% if invoices %}
+<table class="tbl">
+  <thead><tr><th>Invoice #</th><th>Provider</th><th>Billed To</th><th>Service</th><th>Net</th><th>VAT</th><th>Fees</th><th>Total</th><th>Card</th><th>Date</th><th>Submitted By</th><th>File</th><th></th></tr></thead>
+  <tbody>
+  {% for i in invoices %}
+  <tr class="tbl-row" onclick="location.href='/invoices/{{i.id}}'">
+    <td><span class="mono">{{ i.invoice_number or '—' }}</span></td>
+    <td>{{ i.provider_name or i.provider_name_raw or '—' }}</td>
+    <td><span class="chip chip-blue">{{ i.company_name }}</span></td>
+    <td class="muted">{{ i.service[:30] if i.service else '—' }}</td>
+    <td>€{{ "{:,.2f}".format(i.amount) }}</td>
+    <td class="muted">{{ i.vat_rate }}%</td>
+    <td class="muted">{% if i.fees %}€{{ "{:,.2f}".format(i.fees) }}{% else %}—{% endif %}</td>
+    <td class="amount">€{{ "{:,.2f}".format(i.total_amount) }}</td>
+    <td class="muted">{{ i.payment_card or '—' }}</td>
+    <td class="muted">{{ i.invoice_date or '—' }}</td>
+    <td><div style="display:flex;align-items:center;gap:6px"><div class="mini-av">{{ i.uploader[0].upper() }}</div><span class="muted">{{ i.uploader }}</span></div></td>
+    <td>{% if i.file_path %}<span class="chip chip-green">✓ File</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+    <td onclick="event.stopPropagation()">
+      {% if i.file_path %}<a href="/files/invoice/{{ i.file_path }}" class="icon-btn" target="_blank" title="View">📄</a>{% endif %}
+      {% if has_perm(me,'delete_invoices') %}<button class="icon-btn danger" onclick="delInvoice({{ i.id }},'{{ i.invoice_number }}')" title="Delete">🗑</button>{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-lg">
+  <svg viewBox="0 0 64 64" fill="none" width="56"><path d="M16 8h22l14 14v34a4 4 0 01-4 4H16a4 4 0 01-4-4V12a4 4 0 014-4z" stroke="currentColor" stroke-width="2"/><path d="M38 8v14h14M24 32h16M24 40h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  <p>No invoices found{% if search or company_f %} for this filter{% endif %}.</p>
+  {% if has_perm(me,'manage_invoices') %}<a href="/invoices/upload" class="btn btn-primary btn-sm">Upload Invoice</a>{% endif %}
+</div>
+{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function delInvoice(id,num){
+  if(!confirm(`Delete invoice ${num}?`)) return;
+  const r=await fetch(`/invoices/${id}/delete`,{method:'POST'});
+  const d=await r.json();
+  if(d.ok){showToast('Deleted');location.reload();}else showToast(d.error,'error');
+}
+</script>
+{% endblock %}

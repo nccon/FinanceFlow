@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Approval Flows — FinanceFlow{% endblock %}
+{% block page_title %}Approval Flows{% endblock %}
+{% block topbar_actions %}<button class="btn btn-primary btn-sm" onclick="openFlowModal()">+ Create Flow</button>{% endblock %}
+{% block content %}
+<div class="flows-list">
+{% for f in flows %}
+<div class="flow-card">
+  <div class="flow-card-hdr">
+    <div>
+      <div class="flow-name">{{ f.name }} {% if not f.is_active %}<span class="chip">Inactive</span>{% endif %}</div>
+      <div class="muted text-sm">{{ f.description or 'No description' }} · {{ f.req_count }} requests</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-outline btn-sm" onclick='editFlow({{ f.id }}, {{ f|tojson_safe }})'>Edit</button>
+      {% if not f.is_system %}<button class="btn btn-ghost btn-sm danger" onclick="delFlow({{ f.id }},'{{ f.name }}')">Delete</button>{% endif %}
+    </div>
+  </div>
+  <div class="flow-steps-preview">
+    {% set steps = f.permissions | fromjson if false else [] %}
+    {% set steps = f.steps | fromjson %}
+    {% for step in steps %}
+    <div class="fsp-step">
+      <div class="fsp-num">{{ loop.index }}</div>
+      <div class="fsp-info"><div>{{ step.get('label','Step') }}</div><div class="muted text-sm">{{ step.get('role','') }}</div></div>
+      {% if not loop.last %}<div class="fsp-arrow">→</div>{% endif %}
+    </div>
+    {% endfor %}
+    {% if not steps %}<div class="muted text-sm">No steps configured</div>{% endif %}
+  </div>
+</div>
+{% endfor %}
+{% if not flows %}<div class="empty-lg"><p>No approval flows yet.</p><button class="btn btn-primary" onclick="openFlowModal()">Create Flow</button></div>{% endif %}
+</div>
+
+<!-- Flow Modal -->
+<div class="modal-overlay" id="flowModal">
+  <div class="modal modal-lg">
+    <div class="modal-hdr"><h3 id="flowModalTitle">Create Approval Flow</h3><button class="modal-x" onclick="closeModal('flowModal')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="fm_id">
+      <div class="fgrid">
+        <div class="fgroup"><label class="flabel required">Flow Name</label><input id="fm_name" class="finput" placeholder="e.g. Finance + Management Approval"></div>
+        <div class="fgroup"><label class="flabel">Category</label><input id="fm_cat" class="finput" placeholder="e.g. Software, Equipment"></div>
+        <div class="fgroup"><label class="flabel">Description</label><input id="fm_desc" class="finput" placeholder="When to use this flow"></div>
+        <div class="fgroup"><label class="flabel">Min Amount €</label><input type="number" id="fm_thresh" class="finput" value="0" placeholder="0 = always"></div>
+      </div>
+
+      <div class="steps-builder">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <h4>Approval Steps</h4>
+          <button type="button" class="btn btn-outline btn-sm" onclick="addStep()">+ Add Step</button>
+        </div>
+        <div id="stepsContainer"></div>
+      </div>
+    </div>
+    <div class="modal-ftr"><button class="btn btn-ghost" onclick="closeModal('flowModal')">Cancel</button><button class="btn btn-primary" onclick="saveFlow()">Save Flow</button></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const ROLES = {{ roles | map(attribute='name') | list | tojson }};
+const USERS_RAW = [{% for u in users %}{"id":{{ u.id }},"fullname":"{{ u.fullname }}","department":"{{ u.department or '' }}"}{% if not loop.last %},{% endif %}{% endfor %}];
+let steps = [];
+
+function openFlowModal(){
+  document.getElementById('flowModalTitle').textContent='Create Approval Flow';
+  document.getElementById('fm_id').value='';
+  document.getElementById('fm_name').value='';
+  document.getElementById('fm_desc').value='';
+  document.getElementById('fm_cat').value='';
+  document.getElementById('fm_thresh').value='0';
+  steps=[];renderSteps();openModal('flowModal');
+}
+
+function editFlow(id, f){
+  document.getElementById('flowModalTitle').textContent='Edit Flow';
+  document.getElementById('fm_id').value=id;
+  document.getElementById('fm_name').value=f.name;
+  document.getElementById('fm_desc').value=f.description||'';
+  document.getElementById('fm_cat').value=f.category||'';
+  document.getElementById('fm_thresh').value=f.amount_threshold||0;
+  try{steps=JSON.parse(f.steps||'[]');}catch{steps=[];}
+  renderSteps();openModal('flowModal');
+}
+
+function addStep(){
+  steps.push({label:'',role:'',user_id:''});
+  renderSteps();
+}
+
+function removeStep(i){steps.splice(i,1);renderSteps();}
+
+function renderSteps(){
+  const c=document.getElementById('stepsContainer');
+  if(!steps.length){c.innerHTML='<div class="muted text-sm" style="padding:16px">No steps yet. Add at least one step.</div>';return;}
+  c.innerHTML=steps.map((s,i)=>`
+    <div class="step-builder-row">
+      <div class="step-builder-num">${i+1}</div>
+      <div class="step-builder-fields">
+        <input class="finput" placeholder="Step label (e.g. Finance Approval)" value="${s.label||''}" oninput="steps[${i}].label=this.value" style="flex:2">
+        <select class="finput" onchange="steps[${i}].role=this.value;steps[${i}].user_id='';renderSteps()" style="flex:1">
+          <option value="">By Role</option>
+          ${ROLES.map(r=>`<option value="${r.name}" ${s.role===r.name?'selected':''}>${r.name}</option>`).join('')}
+        </select>
+        <select class="finput" onchange="steps[${i}].user_id=this.value;steps[${i}].role='';renderSteps()" style="flex:1">
+          <option value="">Or Specific User</option>
+          ${USERS_RAW.map(u=>`<option value="${u.id}" ${s.user_id==u.id?'selected':''}>${u.fullname}${u.department?' ('+u.department+')':''}</option>`).join('')}
+        </select>
+        <button type="button" class="btn btn-ghost btn-sm danger" onclick="removeStep(${i})">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function saveFlow(){
+  const id=document.getElementById('fm_id').value;
+  const data={name:document.getElementById('fm_name').value,description:document.getElementById('fm_desc').value,category:document.getElementById('fm_cat').value,amount_threshold:parseFloat(document.getElementById('fm_thresh').value)||0,steps,is_active:1};
+  if(!data.name)return showToast('Name required','error');
+  const url=id?`/api/flows/${id}`:'/api/flows';
+  const method=id?'PUT':'POST';
+  const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const d=await r.json();
+  if(d.ok){showToast('Flow saved!');location.reload();}else showToast(d.error,'error');
+}
+
+async function delFlow(id,name){
+  if(!confirm(`Delete flow "${name}"?`))return;
+  const r=await fetch(`/api/flows/${id}`,{method:'DELETE'});
+  const d=await r.json();
+  if(d.ok){showToast('Deleted');location.reload();}else showToast(d.error,'error');
+}
+</script>
+{% endblock %}

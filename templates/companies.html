@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Companies — FinanceFlow{% endblock %}
+{% block page_title %}Companies{% endblock %}
+{% block topbar_actions %}{% if has_perm(me,'manage_companies') %}<button class="btn btn-primary btn-sm" onclick="openModal('addCompModal')">+ Add Company</button>{% endif %}{% endblock %}
+{% block content %}
+<div class="company-grid">
+{% for c in companies %}
+<div class="company-card">
+  <div class="company-card-top">
+    <div class="company-avatar">{{ c.name[0].upper() }}</div>
+    <div>
+      <div class="company-card-name">{{ c.name }}</div>
+      <div class="muted text-sm">{{ c.description or 'No description' }}</div>
+    </div>
+    {% if has_perm(me,'manage_companies') %}
+    <button class="icon-btn danger ml-auto" onclick="delCompany({{ c.id }},'{{ c.name }}')" {% if c.inv_count %}disabled title="Has invoices"{% endif %}>🗑</button>
+    {% endif %}
+  </div>
+  <div class="company-stats">
+    <div class="co-stat"><div class="co-stat-val">{{ c.inv_count }}</div><div class="co-stat-lbl">Invoices</div></div>
+    <div class="co-stat"><div class="co-stat-val">€{{ "{:,.0f}".format(c.total_spend) }}</div><div class="co-stat-lbl">Total Spend</div></div>
+  </div>
+  <a href="/invoices?company={{ c.id }}" class="btn btn-outline btn-block mt8">View Invoices →</a>
+</div>
+{% endfor %}
+{% if not companies %}<div class="empty-lg"><p>No companies yet.</p>{% if has_perm(me,'manage_companies') %}<button class="btn btn-primary" onclick="openModal('addCompModal')">Add Company</button>{% endif %}</div>{% endif %}
+</div>
+
+<div class="modal-overlay" id="addCompModal">
+  <div class="modal modal-sm">
+    <div class="modal-hdr"><h3>Add Company</h3><button class="modal-x" onclick="closeModal('addCompModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="fgroup"><label class="flabel required">Name</label><input id="c_name" class="finput" placeholder="Company name"></div>
+      <div class="fgroup"><label class="flabel">Description</label><input id="c_desc" class="finput" placeholder="Optional"></div>
+    </div>
+    <div class="modal-ftr"><button class="btn btn-ghost" onclick="closeModal('addCompModal')">Cancel</button><button class="btn btn-primary" onclick="addCompany()">Add</button></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function addCompany(){
+  const r=await fetch('/api/companies',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:document.getElementById('c_name').value,description:document.getElementById('c_desc').value})});
+  const d=await r.json();
+  if(d.ok){showToast('Company added');location.reload();}else showToast(d.error,'error');
+}
+async function delCompany(id,name){
+  if(!confirm(`Delete "${name}"?`))return;
+  const r=await fetch(`/api/companies/${id}`,{method:'DELETE'});
+  const d=await r.json();
+  if(d.ok){showToast('Deleted');location.reload();}else showToast(d.error,'error');
+}
+</script>
+{% endblock %}

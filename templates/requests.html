@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Approval Requests — FinanceFlow{% endblock %}
+{% block page_title %}Approval Requests{% endblock %}
+{% block topbar_actions %}{% if has_perm(me,'create_requests') %}<a href="/requests/new" class="btn btn-primary btn-sm">+ New Request</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="card">
+{% if requests %}
+<table class="tbl">
+  <thead><tr><th>Title</th><th>Requester</th><th>Flow</th><th>Amount</th><th>Status</th><th>Date</th><th></th></tr></thead>
+  <tbody>
+  {% for r in requests %}
+  <tr class="tbl-row" onclick="location.href='/requests/{{r.id}}'">
+    <td><strong>{{ r.title }}</strong><div class="muted text-sm">{{ r.category or '' }}</div></td>
+    <td>{{ r.requester_name }}</td>
+    <td class="muted">{{ r.flow_name or '—' }}</td>
+    <td class="amount">€{{ "{:,.2f}".format(r.amount) }}</td>
+    <td><span class="chip chip-{{ 'green' if r.status=='approved' else 'red' if r.status=='rejected' else 'amber' }}">{{ r.status.title() }}</span></td>
+    <td class="muted">{{ r.created_at[:10] }}</td>
+    <td onclick="event.stopPropagation()"><a href="/requests/{{ r.id }}" class="btn btn-outline btn-sm">View</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty-lg">
+  <p>No approval requests yet.</p>
+  {% if has_perm(me,'create_requests') %}<a href="/requests/new" class="btn btn-primary btn-sm">Create Request</a>{% endif %}
+</div>
+{% endif %}
+</div>
+{% endblock %}

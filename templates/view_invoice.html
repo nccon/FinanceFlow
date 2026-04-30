@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Invoice {{ inv.invoice_number or inv.id }} — FinanceFlow{% endblock %}
+{% block page_title %}Invoice Detail{% endblock %}
+{% block content %}
+<div class="form-page">
+<div class="card">
+  <div class="card-hdr">
+    <div><h3>{{ inv.invoice_number or 'Invoice #'+inv.id|string }}</h3><span class="muted">{{ inv.invoice_date or 'No date' }} · {{ inv.company_name }}</span></div>
+    <div style="display:flex;gap:8px">
+      {% if inv.file_path %}<a href="/files/invoice/{{ inv.file_path }}" class="btn btn-outline btn-sm" target="_blank">📄 View File</a>{% endif %}
+      <a href="/invoices" class="btn btn-ghost btn-sm">← Back</a>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="detail-grid">
+      <div>
+        <div class="section-label">Invoice Info</div>
+        <div class="detail-row"><span class="detail-k">Invoice Number</span><span class="mono">{{ inv.invoice_number or '—' }}</span></div>
+        <div class="detail-row"><span class="detail-k">Date</span><span>{{ inv.invoice_date or '—' }}</span></div>
+        <div class="detail-row"><span class="detail-k">Provider</span><span>{{ inv.provider_name or inv.provider_name_raw or '—' }}</span></div>
+        <div class="detail-row"><span class="detail-k">Billed To</span><span class="chip chip-blue">{{ inv.company_name }}</span></div>
+        <div class="detail-row"><span class="detail-k">Service</span><span>{{ inv.service or '—' }}</span></div>
+        <div class="detail-row"><span class="detail-k">Description</span><span>{{ inv.description or '—' }}</span></div>
+        <div class="detail-row"><span class="detail-k">Uploaded by</span><span class="muted">{{ inv.uploader }}</span></div>
+      </div>
+      <div>
+        <div class="section-label">Financial Summary</div>
+        <div class="amount-box">
+          <div class="amount-row"><span>Net Amount</span><span>€{{ "{:,.2f}".format(inv.amount) }}</span></div>
+          <div class="amount-row"><span>VAT ({{ inv.vat_rate }}%)</span><span>€{{ "{:,.2f}".format(inv.vat_amount) }}</span></div>
+          {% if inv.fees %}<div class="amount-row"><span>Fees</span><span>€{{ "{:,.2f}".format(inv.fees) }}</span></div>{% endif %}
+          <div class="amount-row amount-total"><span>Total</span><span>€{{ "{:,.2f}".format(inv.total_amount) }}</span></div>
+        </div>
+        {% if inv.payment_card %}
+        <div class="detail-row"><span class="detail-k">Payment Card</span><span><span class="chip chip-blue">💳 {{ inv.payment_card }}</span></span></div>
+        {% endif %}
+        {% if inv.file_path %}
+        <div class="file-box">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="20"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clip-rule="evenodd"/></svg>
+          <div><div>{{ inv.file_name }}</div><div class="muted text-xs">Invoice document</div></div>
+          <a href="/files/invoice/{{ inv.file_path }}" class="btn btn-primary btn-sm" target="_blank">Open</a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+{% endblock %}

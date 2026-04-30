@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Request — {{ req.title }}{% endblock %}
+{% block page_title %}Approval Request{% endblock %}
+{% block content %}
+<div class="form-page" style="max-width:860px">
+  <div class="card">
+    <div class="card-hdr">
+      <div><h3>{{ req.title }}</h3><span class="muted">{{ req.category or '' }} · Submitted {{ req.created_at[:10] }}</span></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="chip chip-{{ 'green' if req.status=='approved' else 'red' if req.status=='rejected' else 'amber' }} chip-lg">{{ req.status.title() }}</span>
+        <a href="/requests" class="btn btn-ghost btn-sm">← Back</a>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="detail-grid">
+        <div>
+          <div class="section-label">Request Info</div>
+          <div class="detail-row"><span class="detail-k">Requester</span><span>{{ req.requester_name }}</span></div>
+          <div class="detail-row"><span class="detail-k">Amount</span><span class="amount">€{{ "{:,.2f}".format(req.amount) }}</span></div>
+          <div class="detail-row"><span class="detail-k">Category</span><span>{{ req.category or '—' }}</span></div>
+          <div class="detail-row"><span class="detail-k">Flow</span><span>{{ req.flow_name or '—' }}</span></div>
+          <div class="detail-row"><span class="detail-k">Description</span><span>{{ req.description or '—' }}</span></div>
+          {% if req.invoice_path %}
+          <div class="detail-row"><span class="detail-k">Document</span>
+            <a href="/files/request/{{ req.invoice_path }}" class="btn btn-outline btn-sm" target="_blank">📄 {{ req.invoice_name }}</a>
+          </div>
+          {% endif %}
+        </div>
+        <div>
+          <div class="section-label">Approval Flow</div>
+          <div class="flow-steps">
+            {% for step in steps %}
+            {% set i = loop.index0 %}
+            <div class="flow-step {% if i < req.current_step %}done{% elif i == req.current_step and req.status=='pending' %}current{% endif %}">
+              <div class="step-num">{{ loop.index }}</div>
+              <div class="step-info">
+                <div class="step-name">{{ step.get('label') or ('Step ' ~ loop.index) }}</div>
+                <div class="muted text-sm">{{ step.get('role','') }}</div>
+              </div>
+              {% if i < req.current_step %}<span class="chip chip-green">✓ Done</span>
+              {% elif i == req.current_step and req.status=='pending' %}<span class="chip chip-amber">Pending</span>
+              {% else %}<span class="chip">Waiting</span>{% endif %}
+            </div>
+            {% endfor %}
+            {% if req.status == 'approved' %}
+            <div class="flow-step done"><div class="step-num">✓</div><div class="step-info"><div class="step-name">Fully Approved</div></div><span class="chip chip-green">Done</span></div>
+            {% elif req.status == 'rejected' %}
+            <div class="flow-step rejected"><div class="step-num">✗</div><div class="step-info"><div class="step-name">Rejected</div></div><span class="chip chip-red">Rejected</span></div>
+            {% endif %}
+            {% if not steps %}
+            <div class="muted text-sm">No approval steps configured for this flow.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Approval History -->
+  {% if actions %}
+  <div class="card mt16">
+    <div class="card-hdr"><h3>Approval History</h3></div>
+    <div class="card-body">
+      {% for a in actions %}
+      <div class="action-item">
+        <div class="action-avatar {% if a.action=='approve' %}av-green{% else %}av-red{% endif %}">{{ a.actor_name[0].upper() }}</div>
+        <div class="action-body">
+          <div><strong>{{ a.actor_name }}</strong> <span class="chip chip-{{ 'green' if a.action=='approve' else 'red' }}">{{ a.action.title() }}d</span></div>
+          {% if a.comment %}<div class="action-comment">{{ a.comment }}</div>{% endif %}
+          <div class="muted text-sm">{{ a.created_at[:16] }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Action Panel -->
+  {% if can_act %}
+  <div class="card mt16 action-panel">
+    <div class="card-hdr"><h3>Your Action Required</h3></div>
+    <div class="card-body">
+      <form id="actionForm" enctype="multipart/form-data">
+        <div class="fgroup"><label class="flabel">Comment (optional)</label><textarea name="comment" class="finput ftextarea" placeholder="Add a note or reason..."></textarea></div>
+        <div class="fgroup"><label class="flabel">Upload Invoice (if approving with receipt)</label>
+          <div class="file-zone" onclick="document.getElementById('actionFile').click()">
+            <input type="file" name="invoice_file" id="actionFile" class="file-hidden" onchange="this.parentElement.querySelector('span').textContent=this.files[0]?.name||'Choose file'">
+            <span>Choose invoice file (optional)</span>
+          </div>
+        </div>
+        <div class="action-btns-row">
+          <button type="button" class="btn btn-danger" onclick="submitAction('reject')">✗ Reject</button>
+          <button type="button" class="btn btn-success" onclick="submitAction('approve')">✓ Approve</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function submitAction(action){
+  const fd=new FormData(document.getElementById('actionForm'));
+  fd.set('action', action);
+  const r=await fetch('/requests/{{ req.id }}/action',{method:'POST',body:fd});
+  const d=await r.json();
+  if(d.ok){showToast('Action submitted!');setTimeout(()=>location.reload(),800);}
+  else showToast(d.error,'error');
+}
+</script>
+{% endblock %}

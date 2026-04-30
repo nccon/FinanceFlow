@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}FinanceFlow{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/main.css">
+{% block head %}{% endblock %}
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-brand">
+      <div class="sb-logo">
+        <svg viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="white" fill-opacity=".15"/><path d="M8 10h16M8 16h10M8 22h13" stroke="white" stroke-width="2" stroke-linecap="round"/><circle cx="24" cy="22" r="4" fill="#60a5fa"/><path d="M22.5 22l1 1 2-2" stroke="white" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div>
+        <div class="sb-name">FinanceFlow</div>
+        <div class="sb-sub">Finance Management</div>
+        <div class="sb-version">v1.0 · by Nikolas Konstantinou</div>
+      </div>
+    </div>
+    <nav class="sb-nav">
+      <a href="/dashboard" class="nav-item {% if request.endpoint=='dashboard' %}active{% endif %}">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path d="M2 4a2 2 0 012-2h4v7H2V4zm0 9h6v5H4a2 2 0 01-2-2v-3zm8 5V11h8v3a2 2 0 01-2 2h-6zm0-11h8V4a2 2 0 00-2-2h-6v5z"/></svg>
+        Dashboard
+      </a>
+      {% if has_perm(me,'view_invoices') or has_perm(me,'manage_invoices') %}
+      <a href="/invoices" class="nav-item {% if request.endpoint in ['invoices','upload_invoice','view_invoice'] %}active{% endif %}">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd"/></svg>
+        Invoices
+      </a>
+      {% endif %}
+      {% if has_perm(me,'view_reports') %}
+      <a href="/reports" class="nav-item {% if request.endpoint=='reports' %}active{% endif %}">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zm6-4a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zm6-3a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/></svg>
+        Reports
+      </a>
+      {% endif %}
+      {% if has_perm(me,'view_companies') %}
+      <a href="/companies" class="nav-item {% if request.endpoint=='companies' %}active{% endif %}">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2V8a2 2 0 00-2-2h-5L9 4H4z" clip-rule="evenodd"/></svg>
+        Companies
+      </a>
+      {% endif %}
+      {% if has_perm(me,'view_providers') %}
+      <a href="/providers" class="nav-item {% if request.endpoint=='providers' %}active{% endif %}">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z"/></svg>
+        Providers
+      </a>
+      {% endif %}
+      <div class="nav-sep"></div>
+      <a href="/requests" class="nav-item {% if request.endpoint in ['req_list','new_request','view_request'] %}active{% endif %}">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-3a1 1 0 00-.867.5 1 1 0 11-1.731-1A3 3 0 0113 8a3.001 3.001 0 01-2 2.83V11a1 1 0 11-2 0v-1a1 1 0 011-1 1 1 0 100-2zm0 8a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>
+        Approvals
+      </a>
+      {% if has_perm(me,'manage_flows') %}
+      <a href="/flows" class="nav-item {% if request.endpoint=='flows' %}active{% endif %}">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM14 11a1 1 0 011 1v1h1a1 1 0 110 2h-1v1a1 1 0 11-2 0v-1h-1a1 1 0 110-2h1v-1a1 1 0 011-1z"/></svg>
+        Approval Flows
+      </a>
+      {% endif %}
+      {% if has_perm(me,'manage_users') or has_perm(me,'manage_roles') %}
+      <div class="nav-sep"></div>
+      {% if has_perm(me,'manage_users') %}
+      <a href="/users" class="nav-item {% if request.endpoint=='users' %}active{% endif %}">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v1h8v-1zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-1a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v1h-3zM4.75 14.094A5.973 5.973 0 004 17v1H1v-1a3 3 0 013.75-2.906z"/></svg>
+        Users
+      </a>
+      {% endif %}
+      {% if has_perm(me,'manage_roles') %}
+      <a href="/roles" class="nav-item {% if request.endpoint=='roles' %}active{% endif %}">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+        Roles
+      </a>
+      {% endif %}
+      {% endif %}
+    </nav>
+    <div class="sb-footer">
+      <div class="sb-user" id="sbUserBtn" onclick="toggleUserMenu()">
+        <div class="sb-avatar">{{ session.get('uname','U')[0].upper() }}</div>
+        <div class="sb-uinfo"><div class="sb-uname">{{ session.get('uname','') }}</div><div class="sb-urole">{{ session.get('urole','') }}</div></div>
+        <svg viewBox="0 0 20 20" fill="currentColor" width="14" style="opacity:.5;flex-shrink:0"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+      </div>
+      <div class="user-menu" id="userMenu">
+        <button class="user-menu-item" onclick="toggleDark()">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="15"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/></svg>
+          <span id="darkModeLabel">Dark Mode</span>
+          <div class="toggle-switch" id="darkToggle"></div>
+        </button>
+        <div class="user-menu-sep"></div>
+        <button class="user-menu-item" onclick="openModal('pwdModal')">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="15"><path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd"/></svg>
+          Change Password
+        </button>
+        <div class="user-menu-sep"></div>
+        <a href="/logout" class="user-menu-item danger">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="15"><path fill-rule="evenodd" d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z" clip-rule="evenodd"/></svg>
+          Sign Out
+        </a>
+      </div>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <button class="menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zM3 15a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"/></svg>
+      </button>
+      <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+      <div class="topbar-actions">{% block topbar_actions %}{% endblock %}</div>
+
+      <!-- Bell notification -->
+      {% if has_perm(me, 'approve_requests') or has_perm(me, 'create_requests') %}
+      <div class="bell-wrap" id="bellWrap">
+        <button class="bell-btn" id="bellBtn" onclick="toggleBell()" title="Notifications">
+          <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18"><path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z"/></svg>
+          <span class="bell-badge" id="bellBadge" style="display:none">0</span>
+        </button>
+        <div class="bell-dropdown" id="bellDropdown">
+          <div class="bell-hdr">
+            <span>Notifications</span>
+            <button class="btn btn-ghost btn-sm" onclick="markAllRead()">Mark all read</button>
+          </div>
+          <div class="bell-list" id="bellList">
+            <div class="bell-empty">No new notifications</div>
+          </div>
+          <div class="bell-ftr">
+            <a href="/requests" onclick="closeBell()">View all requests →</a>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    <div class="page-body">{% block content %}{% endblock %}</div>
+  </main>
+</div>
+<div id="toast" class="toast"></div>
+
+<!-- Change Password Modal -->
+<div class="modal-overlay" id="pwdModal">
+  <div class="modal modal-sm">
+    <div class="modal-hdr"><h3>Change Password</h3><button class="modal-x" onclick="closeModal('pwdModal')">✕</button></div>
+    <div class="modal-body">
+      <div class="fgroup"><label class="flabel required">Current Password</label><input type="password" id="pwd_current" class="finput" placeholder="••••••••"></div>
+      <div class="fgroup"><label class="flabel required">New Password</label><input type="password" id="pwd_new" class="finput" placeholder="••••••••"></div>
+      <div class="fgroup"><label class="flabel required">Confirm New Password</label><input type="password" id="pwd_confirm" class="finput" placeholder="••••••••"></div>
+      <div id="pwdErr" class="err-banner" style="display:none"></div>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn btn-ghost" onclick="closeModal('pwdModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="changePassword()">Update Password</button>
+    </div>
+  </div>
+</div>
+<script>
+function showToast(msg,type='success'){const t=document.getElementById('toast');t.textContent=msg;t.className=`toast toast-${type} show`;setTimeout(()=>t.className='toast',3200);}
+function openModal(id){document.getElementById(id).classList.add('show');}
+function closeModal(id){document.getElementById(id).classList.remove('show');}
+document.addEventListener('click',e=>{
+  if(e.target.classList.contains('modal-overlay'))e.target.classList.remove('show');
+  const bellWrap=document.getElementById('bellWrap');
+  if(bellWrap&&!bellWrap.contains(e.target)) closeBell();
+  if(!document.getElementById('sbUserBtn').contains(e.target)&&!document.getElementById('userMenu').contains(e.target)){
+    document.getElementById('userMenu').classList.remove('open');
+  }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.modal-overlay.show').forEach(m=>m.classList.remove('show'));document.getElementById('userMenu').classList.remove('open');closeBell();}});
+
+// ── BELL NOTIFICATIONS ──────────────────────────────
+let lastNotifIds = new Set();
+
+function toggleBell(){
+  const d=document.getElementById('bellDropdown');
+  d.classList.toggle('open');
+  if(d.classList.contains('open')) fetchNotifs();
+}
+function closeBell(){
+  const d=document.getElementById('bellDropdown');
+  if(d) d.classList.remove('open');
+}
+
+async function fetchNotifs(){
+  try{
+    const r=await fetch('/api/notifications');
+    const d=await r.json();
+    renderBell(d.notifications||[]);
+    // Browser push for new ones
+    d.notifications.forEach(n=>{
+      if(!lastNotifIds.has(n.id)){
+        lastNotifIds.add(n.id);
+        sendBrowserNotif(n.title, n.body, n.url);
+      }
+    });
+  }catch(e){}
+}
+
+function renderBell(notifs){
+  const badge=document.getElementById('bellBadge');
+  const list=document.getElementById('bellList');
+  if(!badge||!list) return;
+  const unread = notifs.filter(n=>!n.read);
+  badge.textContent = unread.length;
+  badge.style.display = unread.length ? 'flex' : 'none';
+  if(!notifs.length){
+    list.innerHTML='<div class="bell-empty">No new notifications</div>';
+    return;
+  }
+  list.innerHTML = notifs.map(n=>`
+    <a href="${n.url}" class="bell-item ${n.read?'read':''}" onclick="markRead(${n.id})">
+      <div class="bell-item-icon ${n.type}">
+        ${n.type==='approval'
+          ? '<svg viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="M16 8A8 8 0 110 8a8 8 0 0116 0zm-3.97-3.03a.75.75 0 00-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 00-1.06 1.06L6.97 11.03a.75.75 0 001.079-.02l3.992-4.99a.75.75 0 00-.01-1.05z" clip-rule="evenodd"/></svg>'
+          : '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 16A8 8 0 108 0a8 8 0 000 16zm.93-9.412l-1 4.705c-.07.34.029.533.304.533.194 0 .487-.07.686-.246l-.088.416c-.287.346-.92.598-1.465.598-.703 0-1.002-.422-.808-1.319l.738-3.468c.064-.293.006-.399-.287-.47l-.451-.081.082-.381 2.29-.287zM8 5.5a1 1 0 110-2 1 1 0 010 2z"/></svg>'
+        }
+      </div>
+      <div class="bell-item-body">
+        <div class="bell-item-title">${n.title}</div>
+        <div class="bell-item-sub">${n.body}</div>
+        <div class="bell-item-time">${n.time}</div>
+      </div>
+      ${!n.read?'<div class="bell-unread-dot"></div>':''}
+    </a>
+  `).join('');
+}
+
+async function markRead(id){
+  await fetch(`/api/notifications/${id}/read`,{method:'POST'});
+}
+async function markAllRead(){
+  await fetch('/api/notifications/read-all',{method:'POST'});
+  fetchNotifs();
+}
+
+// Poll every 30 seconds
+setInterval(fetchNotifs, 30000);
+// Initial fetch after 1s
+setTimeout(fetchNotifs, 1000);
+
+// ── BROWSER PUSH NOTIFICATIONS ──────────────────────
+function sendBrowserNotif(title, body, url){
+  if(!('Notification' in window)) return;
+  if(Notification.permission === 'granted'){
+    const n = new Notification('FinanceFlow — '+title, {
+      body: body,
+      icon: '/static/img/icon.png',
+      badge: '/static/img/icon.png',
+      tag: 'ff-'+url,
+    });
+    n.onclick = ()=>{ window.focus(); window.location.href=url; n.close(); };
+    setTimeout(()=>n.close(), 8000);
+  }
+}
+
+function requestPushPermission(){
+  if(!('Notification' in window)) return;
+  if(Notification.permission === 'default'){
+    Notification.requestPermission().then(p=>{
+      if(p==='granted') showToast('Browser notifications enabled!');
+    });
+  }
+}
+// Ask for permission after 3 seconds (only if not decided yet)
+setTimeout(()=>{
+  if('Notification' in window && Notification.permission==='default'){
+    requestPushPermission();
+  }
+}, 3000);
+
+function toggleUserMenu(){document.getElementById('userMenu').classList.toggle('open');}
+
+// Dark mode
+function applyDark(on){
+  document.documentElement.classList.toggle('dark',on);
+  document.getElementById('darkToggle').classList.toggle('on',on);
+  document.getElementById('darkModeLabel').textContent = on ? 'Light Mode' : 'Dark Mode';
+}
+function toggleDark(){
+  const on=!document.documentElement.classList.contains('dark');
+  localStorage.setItem('ff_dark',on?'1':'0');
+  applyDark(on);
+}
+// Apply on load
+(function(){const d=localStorage.getItem('ff_dark');if(d==='1')applyDark(true);})();
+
+// Change password
+async function changePassword(){
+  const cur=document.getElementById('pwd_current').value;
+  const nw=document.getElementById('pwd_new').value;
+  const cf=document.getElementById('pwd_confirm').value;
+  const err=document.getElementById('pwdErr');
+  err.style.display='none';
+  if(!cur||!nw||!cf){err.textContent='All fields are required';err.style.display='block';return;}
+  if(nw!==cf){err.textContent='New passwords do not match';err.style.display='block';return;}
+  if(nw.length<6){err.textContent='Password must be at least 6 characters';err.style.display='block';return;}
+  const r=await fetch('/api/change-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({current:cur,new_password:nw})});
+  const d=await r.json();
+  if(d.ok){showToast('Password updated!');closeModal('pwdModal');document.getElementById('pwd_current').value='';document.getElementById('pwd_new').value='';document.getElementById('pwd_confirm').value='';}
+  else{err.textContent=d.error;err.style.display='block';}
+}
+</script>
+<script src="/static/js/main.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

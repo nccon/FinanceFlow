@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}New Request — FinanceFlow{% endblock %}
+{% block page_title %}New Approval Request{% endblock %}
+{% block content %}
+<div class="form-page">
+<div class="card">
+  <div class="card-hdr"><h3>Request Details</h3><a href="/requests" class="btn btn-ghost btn-sm">← Back</a></div>
+  <div class="card-body">
+    <form id="reqForm" enctype="multipart/form-data" onsubmit="submitReq(event)">
+      <div class="fgrid">
+        <div class="fgroup full"><label class="flabel required">Request Title</label><input name="title" id="r_title" class="finput" placeholder="e.g. Purchase Truecaller Business Plan" required></div>
+        <div class="fgroup"><label class="flabel required">Category</label>
+          <select name="category" class="finput">
+            <option value="">— Select category —</option>
+            <option>Software & Subscriptions</option>
+            <option>Hardware & Equipment</option>
+            <option>Travel & Expenses</option>
+            <option>Marketing</option>
+            <option>Office Supplies</option>
+            <option>Professional Services</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="fgroup"><label class="flabel required">Estimated Amount €</label><input type="number" name="amount" class="finput" step="0.01" min="0" placeholder="0.00" required></div>
+        <div class="fgroup"><label class="flabel required">Approval Flow</label>
+          <select name="flow_id" class="finput" required>
+            <option value="">— Select approval flow —</option>
+            {% for f in flows %}<option value="{{ f.id }}">{{ f.name }}{% if f.description %} — {{ f.description }}{% endif %}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="fgroup full"><label class="flabel required">Description / Justification</label><textarea name="description" class="finput ftextarea" placeholder="Explain why this purchase is needed, what it will be used for..." required></textarea></div>
+        <div class="fgroup full"><label class="flabel">Attach Supporting Document (optional)</label>
+          <div class="file-zone" onclick="document.getElementById('reqFile').click()">
+            <input type="file" name="invoice_file" id="reqFile" class="file-hidden" onchange="showReqFile(this)">
+            <div id="reqFileContent"><svg viewBox="0 0 20 20" fill="currentColor" width="20"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/></svg><span>Attach quote, screenshot, or any supporting document</span></div>
+          </div>
+        </div>
+      </div>
+      <div id="reqErr" class="err-banner" style="display:none"></div>
+      <div class="form-actions">
+        <a href="/requests" class="btn btn-ghost">Cancel</a>
+        <button type="submit" class="btn btn-primary" id="reqBtn">Submit Request</button>
+      </div>
+    </form>
+  </div>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function showReqFile(i){if(i.files[0])document.getElementById('reqFileContent').innerHTML=`<strong>${i.files[0].name}</strong>`;}
+async function submitReq(e){
+  e.preventDefault();
+  const btn=document.getElementById('reqBtn');btn.disabled=true;btn.textContent='Submitting...';
+  const r=await fetch('/requests/new',{method:'POST',body:new FormData(e.target)});
+  const d=await r.json();
+  if(d.ok){showToast('Request submitted!');setTimeout(()=>location.href='/requests',900);}
+  else{document.getElementById('reqErr').textContent=d.error||'Error';document.getElementById('reqErr').style.display='block';btn.disabled=false;btn.textContent='Submit Request';}
+}
+</script>
+{% endblock %}

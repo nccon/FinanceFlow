@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Roles — FinanceFlow{% endblock %}
+{% block page_title %}Roles & Permissions{% endblock %}
+{% block topbar_actions %}<button class="btn btn-primary btn-sm" onclick="openRoleModal()">+ Create Role</button>{% endblock %}
+{% block content %}
+<div class="flows-list">
+{% for r in roles %}
+<div class="flow-card">
+  <div class="flow-card-hdr">
+    <div>
+      <div class="flow-name">{{ r.name }} {% if r.is_system %}<span class="chip chip-amber">System</span>{% endif %}</div>
+      <div class="muted text-sm">{{ r.description or 'No description' }} · {{ r.user_count }} user{% if r.user_count!=1 %}s{% endif %}</div>
+    </div>
+    {% if not r.is_system %}
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-outline btn-sm" onclick='editRole({{ r.id }},{{ r|tojson_safe }})'>Edit</button>
+      <button class="btn btn-ghost btn-sm danger" onclick="delRole({{ r.id }},'{{ r.name }}')">Delete</button>
+    </div>
+    {% endif %}
+  </div>
+  <div class="permissions-grid">
+    {% set perms = r.permissions | fromjson %}
+    {% set all_perms = [('view_invoices','View Invoices'),('manage_invoices','Upload Invoices'),('delete_invoices','Delete Invoices'),('download_invoices','Download Files'),('view_companies','View Companies'),('manage_companies','Manage Companies'),('view_providers','View Providers'),('manage_providers','Manage Providers'),('view_reports','View Reports'),('manage_users','Manage Users'),('manage_roles','Manage Roles'),('manage_flows','Manage Flows'),('create_requests','Create Requests'),('approve_requests','Approve Requests')] %}
+    {% for key,label in all_perms %}
+    <span class="perm-chip {% if perms.get(key) %}on{% else %}off{% endif %}">{% if perms.get(key) %}✓{% else %}✗{% endif %} {{ label }}</span>
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+</div>
+
+<div class="modal-overlay" id="roleModal">
+  <div class="modal modal-lg">
+    <div class="modal-hdr"><h3 id="roleModalTitle">Create Role</h3><button class="modal-x" onclick="closeModal('roleModal')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="rm_id">
+      <div class="fgrid">
+        <div class="fgroup"><label class="flabel required">Role Name</label><input id="rm_name" class="finput"></div>
+        <div class="fgroup"><label class="flabel">Description</label><input id="rm_desc" class="finput"></div>
+      </div>
+      <div class="section-label mt16">Permissions</div>
+      <div class="perm-toggles" id="permToggles"></div>
+    </div>
+    <div class="modal-ftr"><button class="btn btn-ghost" onclick="closeModal('roleModal')">Cancel</button><button class="btn btn-primary" onclick="saveRole()">Save</button></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const ALL_PERMS=[['view_invoices','View Invoices','Can view all invoices'],['manage_invoices','Upload Invoices','Can upload and edit invoices'],['delete_invoices','Delete Invoices','Can delete invoices permanently'],['download_invoices','Download Files','Can download invoice files'],['view_companies','View Companies','Can view companies list'],['manage_companies','Manage Companies','Can add/edit/delete companies'],['view_providers','View Providers','Can view providers'],['manage_providers','Manage Providers','Can add/edit/delete providers'],['view_reports','View Reports','Can access reports & analytics'],['manage_users','Manage Users','Can create and manage users'],['manage_roles','Manage Roles','Can create and manage roles'],['manage_flows','Manage Flows','Can create approval flows'],['create_requests','Create Requests','Can submit approval requests'],['approve_requests','Approve Requests','Can approve/reject requests']];
+let curPerms={};
+
+function renderPermToggles(){
+  document.getElementById('permToggles').innerHTML=ALL_PERMS.map(([k,l,d])=>`
+    <label class="perm-toggle"><input type="checkbox" id="pt_${k}" ${curPerms[k]?'checked':''} onchange="curPerms['${k}']=this.checked"><span>${l}</span><small>${d}</small></label>
+  `).join('');
+}
+
+function openRoleModal(){
+  document.getElementById('roleModalTitle').textContent='Create Role';
+  document.getElementById('rm_id').value='';
+  document.getElementById('rm_name').value='';
+  document.getElementById('rm_desc').value='';
+  curPerms={};renderPermToggles();openModal('roleModal');
+}
+
+function editRole(id,r){
+  document.getElementById('roleModalTitle').textContent='Edit Role';
+  document.getElementById('rm_id').value=id;
+  document.getElementById('rm_name').value=r.name;
+  document.getElementById('rm_desc').value=r.description||'';
+  try{curPerms=JSON.parse(r.permissions||'{}');}catch{curPerms={};}
+  renderPermToggles();openModal('roleModal');
+}
+
+async function saveRole(){
+  const id=document.getElementById('rm_id').value;
+  const data={name:document.getElementById('rm_name').value,description:document.getElementById('rm_desc').value,permissions:curPerms};
+  if(!data.name)return showToast('Name required','error');
+  const url=id?`/api/roles/${id}`:'/api/roles';
+  const method=id?'PUT':'POST';
+  const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const d=await r.json();
+  if(d.ok){showToast('Saved!');location.reload();}else showToast(d.error,'error');
+}
+
+async function delRole(id,name){
+  if(!confirm(`Delete role "${name}"?`))return;
+  const r=await fetch(`/api/roles/${id}`,{method:'DELETE'});
+  const d=await r.json();
+  if(d.ok){showToast('Deleted');location.reload();}else showToast(d.error,'error');
+}
+</script>
+{% endblock %}

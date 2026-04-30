@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FinanceFlow — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body class="login-body">
+<div class="login-wrap">
+  <div class="login-left">
+    <div class="login-brand-mark">
+      <svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="10" fill="white" fill-opacity=".15"/><path d="M10 13h20M10 20h14M10 27h16" stroke="white" stroke-width="2.5" stroke-linecap="round"/><circle cx="30" cy="27" r="6" fill="#60a5fa"/><path d="M28 27l1.5 1.5 3-3" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <h1 class="login-title">FinanceFlow</h1>
+    <p class="login-tagline">Invoice management & approval workflows for your finance team</p>
+    <ul class="login-features">
+      <li><span class="feat-dot"></span>Drag & drop invoice scanning with OCR</li>
+      <li><span class="feat-dot"></span>Multi-step approval workflows</li>
+      <li><span class="feat-dot"></span>Company & provider reports</li>
+      <li><span class="feat-dot"></span>Role-based access control</li>
+    </ul>
+  </div>
+  <div class="login-right">
+    <div class="login-card">
+      <h2>Sign in</h2>
+      <p class="login-sub">Enter your credentials to continue</p>
+      <div id="loginErr" class="err-banner" style="display:none"></div>
+      <div class="fgroup">
+        <label class="flabel">Email address</label>
+        <input type="email" id="lemail" class="finput" placeholder="you@company.com">
+      </div>
+      <div class="fgroup">
+        <label class="flabel">Password</label>
+        <input type="password" id="lpwd" class="finput" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="btn btn-primary btn-block" id="loginBtn" onclick="doLogin()">Sign In</button>
+
+    </div>
+  </div>
+</div>
+<script>
+async function doLogin(){
+  const btn=document.getElementById('loginBtn'),err=document.getElementById('loginErr');
+  btn.disabled=true;btn.textContent='Signing in...';
+  const fd=new FormData();
+  fd.append('email',document.getElementById('lemail').value);
+  fd.append('password',document.getElementById('lpwd').value);
+  const r=await fetch('/login',{method:'POST',body:fd});
+  const d=await r.json();
+  if(d.ok){window.location.href=d.redirect;}
+  else{err.textContent=d.error;err.style.display='block';btn.disabled=false;btn.textContent='Sign In';}
+}
+</script>
+</body>
+</html>

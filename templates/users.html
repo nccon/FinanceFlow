@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Users — FinanceFlow{% endblock %}
+{% block page_title %}User Management{% endblock %}
+{% block topbar_actions %}<button class="btn btn-primary btn-sm" onclick="openModal('addUserModal')">+ Add User</button>{% endblock %}
+{% block content %}
+<div class="card">
+<table class="tbl">
+  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Department</th><th>Status</th><th>Joined</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+  <tr>
+    <td><div style="display:flex;align-items:center;gap:10px"><div class="mini-av">{{ u.fullname[0].upper() }}</div>{{ u.fullname }}</div></td>
+    <td class="muted">{{ u.email }}</td>
+    <td><span class="chip chip-blue">{{ u.role_name or '—' }}</span></td>
+    <td class="muted">{{ u.department or '—' }}</td>
+    <td><span class="chip chip-{{ 'green' if u.is_active else '' }}">{{ 'Active' if u.is_active else 'Inactive' }}</span></td>
+    <td class="muted">{{ u.created_at[:10] }}</td>
+    <td>
+      <button class="btn btn-ghost btn-sm" onclick='editUser({{ u.id }},{{ u|tojson_safe }})'>Edit</button>
+      {% if u.email != 'admin@financeflow.com' %}<button class="btn btn-ghost btn-sm danger" onclick="delUser({{ u.id }},'{{ u.fullname }}')">Deactivate</button>{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<div class="modal-overlay" id="addUserModal">
+  <div class="modal"><div class="modal-hdr"><h3>Add User</h3><button class="modal-x" onclick="closeModal('addUserModal')">✕</button></div>
+  <div class="modal-body">
+    <div class="fgroup"><label class="flabel required">Full Name</label><input id="au_name" class="finput"></div>
+    <div class="fgroup"><label class="flabel required">Email</label><input type="email" id="au_email" class="finput"></div>
+    <div class="fgroup"><label class="flabel required">Password</label><input type="password" id="au_pwd" class="finput"></div>
+    <div class="fgroup"><label class="flabel required">Role</label><select id="au_role" class="finput">{% for r in roles %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select></div>
+    <div class="fgroup"><label class="flabel">Department</label><input id="au_dept" class="finput"></div>
+  </div>
+  <div class="modal-ftr"><button class="btn btn-ghost" onclick="closeModal('addUserModal')">Cancel</button><button class="btn btn-primary" onclick="addUser()">Create</button></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="editUserModal">
+  <div class="modal"><div class="modal-hdr"><h3>Edit User</h3><button class="modal-x" onclick="closeModal('editUserModal')">✕</button></div>
+  <div class="modal-body">
+    <input type="hidden" id="eu_id">
+    <div class="fgroup"><label class="flabel required">Full Name</label><input id="eu_name" class="finput"></div>
+    <div class="fgroup"><label class="flabel required">Email</label><input type="email" id="eu_email" class="finput"></div>
+    <div class="fgroup"><label class="flabel">New Password <small>(blank = keep)</small></label><input type="password" id="eu_pwd" class="finput"></div>
+    <div class="fgroup"><label class="flabel required">Role</label><select id="eu_role" class="finput">{% for r in roles %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select></div>
+    <div class="fgroup"><label class="flabel">Department</label><input id="eu_dept" class="finput"></div>
+    <div class="fgroup"><label class="flabel">Status</label><select id="eu_active" class="finput"><option value="1">Active</option><option value="0">Inactive</option></select></div>
+  </div>
+  <div class="modal-ftr"><button class="btn btn-ghost" onclick="closeModal('editUserModal')">Cancel</button><button class="btn btn-primary" onclick="saveUser()">Save</button></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function addUser(){
+  const d={fullname:document.getElementById('au_name').value,email:document.getElementById('au_email').value,password:document.getElementById('au_pwd').value,role_id:document.getElementById('au_role').value,department:document.getElementById('au_dept').value};
+  const r=await fetch('/api/users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+  const res=await r.json();
+  if(res.ok){showToast('User created!');location.reload();}else showToast(res.error,'error');
+}
+function editUser(id,u){
+  document.getElementById('eu_id').value=id;
+  document.getElementById('eu_name').value=u.fullname;
+  document.getElementById('eu_email').value=u.email;
+  document.getElementById('eu_dept').value=u.department||'';
+  document.getElementById('eu_role').value=u.role_id;
+  document.getElementById('eu_active').value=u.is_active;
+  document.getElementById('eu_pwd').value='';
+  openModal('editUserModal');
+}
+async function saveUser(){
+  const id=document.getElementById('eu_id').value;
+  const d={fullname:document.getElementById('eu_name').value,email:document.getElementById('eu_email').value,password:document.getElementById('eu_pwd').value,role_id:document.getElementById('eu_role').value,department:document.getElementById('eu_dept').value,is_active:parseInt(document.getElementById('eu_active').value)};
+  const r=await fetch(`/api/users/${id}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+  const res=await r.json();
+  if(res.ok){showToast('Updated!');location.reload();}else showToast(res.error,'error');
+}
+async function delUser(id,name){
+  if(!confirm(`Deactivate ${name}?`))return;
+  const r=await fetch(`/api/users/${id}`,{method:'DELETE'});
+  const d=await r.json();
+  if(d.ok){showToast('Deactivated');location.reload();}else showToast(d.error,'error');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+{% block title %}Upload Invoice — FinanceFlow{% endblock %}
+{% block page_title %}Upload Invoice{% endblock %}
+{% block content %}
+<div class="form-page">
+  <!-- OCR Drop Zone -->
+  <div class="ocr-zone" id="ocrZone">
+    <input type="file" id="ocrFile" class="file-hidden" accept=".pdf,.png,.jpg,.jpeg" onchange="runOCR(this.files[0])">
+    <div id="ocrIdle">
+      <div class="ocr-icon">
+        <svg viewBox="0 0 56 56" fill="none"><rect x="4" y="4" width="48" height="48" rx="12" stroke="currentColor" stroke-width="2" stroke-dasharray="6 3"/><path d="M28 18v12M22 24l6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="16" y="34" width="24" height="3" rx="1.5" fill="currentColor" opacity=".3"/><rect x="20" y="40" width="16" height="3" rx="1.5" fill="currentColor" opacity=".2"/></svg>
+      </div>
+      <div class="ocr-text"><strong>Drop invoice here to auto-fill</strong><br><span>PDF, PNG or JPG — OCR will extract the details automatically</span></div>
+      <button type="button" class="btn btn-outline" onclick="document.getElementById('ocrFile').click()">Browse File</button>
+    </div>
+    <div id="ocrLoading" style="display:none" class="ocr-loading">
+      <div class="spinner"></div>
+      <div><div class="ocr-loading-title">Scanning invoice...</div><div class="ocr-loading-sub">Extracting text with OCR</div></div>
+    </div>
+    <div id="ocrDone" style="display:none" class="ocr-done">
+      <svg viewBox="0 0 20 20" fill="currentColor" width="20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+      <span id="ocrDoneMsg">Details extracted! Review below and select company.</span>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="resetOCR()">Scan another</button>
+    </div>
+    <div id="ocrError" style="display:none" class="ocr-error">
+      <svg viewBox="0 0 20 20" fill="currentColor" width="18"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+      <span id="ocrErrMsg">Could not read invoice</span>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="resetOCR()">Try again</button>
+    </div>
+  </div>
+
+  <!-- Form -->
+  <div class="card">
+    <div class="card-hdr"><h3>Invoice Details</h3><a href="/invoices" class="btn btn-ghost btn-sm">← Back</a></div>
+    <div class="card-body">
+      <form id="invForm" enctype="multipart/form-data" onsubmit="submitForm(event)">
+        <input type="hidden" name="ocr_raw" id="f_ocr_raw">
+        <div class="fgrid">
+          <div class="fgroup"><label class="flabel">Invoice Number</label><input name="invoice_number" id="f_inv_num" class="finput" placeholder="INV-001"></div>
+          <div class="fgroup"><label class="flabel">Invoice Date</label><input type="date" name="invoice_date" id="f_inv_date" class="finput"></div>
+
+          <div class="fgroup"><label class="flabel required">Provider (who sent invoice)</label>
+            <select name="provider_id" id="f_provider" class="finput" onchange="handleProviderSel(this)">
+              <option value="">— Select provider —</option>
+              {% for p in providers %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+              <option value="__new__">+ Add new provider...</option>
+            </select>
+          </div>
+          <div class="fgroup" id="newProvGrp" style="display:none"><label class="flabel">New Provider Name</label>
+            <input name="new_provider" id="f_new_prov" class="finput" placeholder="Provider name">
+          </div>
+
+          <div class="fgroup"><label class="flabel required">Billed to (your company)</label>
+            <select name="company_id" id="f_company" class="finput" onchange="handleCompSel(this)">
+              <option value="">— Which company is billed? —</option>
+              {% for c in companies %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+              <option value="__new__">+ Add new company...</option>
+            </select>
+          </div>
+          <div class="fgroup" id="newCompGrp" style="display:none"><label class="flabel">New Company Name</label>
+            <input name="new_company" id="f_new_comp" class="finput" placeholder="Company name">
+          </div>
+
+          <div class="fgroup"><label class="flabel">Service / Item</label><input name="service" id="f_service" class="finput" placeholder="e.g. Software License"></div>
+          <div class="fgroup full"><label class="flabel">Description</label><textarea name="description" id="f_desc" class="finput ftextarea"></textarea></div>
+
+          <div class="fgroup"><label class="flabel required">Amount (excl. VAT) €</label>
+            <input type="number" name="amount" id="f_amount" class="finput" step="0.01" min="0" placeholder="0.00" oninput="calcTotal()" required>
+          </div>
+          <div class="fgroup"><label class="flabel">VAT Rate %</label>
+            <input type="number" name="vat_rate" id="f_vat" class="finput" step="0.01" min="0" value="0" oninput="calcTotal()">
+          </div>
+          <div class="fgroup"><label class="flabel">Fees €</label>
+            <input type="number" name="fees" id="f_fees" class="finput" step="0.01" min="0" value="0" placeholder="0.00" oninput="calcTotal()">
+          </div>
+          <div class="fgroup"><label class="flabel">Total (incl. VAT + Fees) €</label>
+            <input type="number" name="total_amount" id="f_total" class="finput" step="0.01" placeholder="0.00" style="background:var(--bg2)">
+          </div>
+          <div class="fgroup"><label class="flabel">Payment Card</label>
+            <input type="text" name="payment_card" id="f_card" class="finput" placeholder="e.g. Visa Business, Amex Gold, Company Card">
+          </div>
+
+          <div class="fgroup full"><label class="flabel">Invoice File</label>
+            <div class="file-zone" id="fileZone" onclick="document.getElementById('invoiceFileInput').click()">
+              <input type="file" name="invoice_file" id="invoiceFileInput" class="file-hidden" onchange="showFileInfo(this)">
+              <div id="fileZoneContent">
+                <svg viewBox="0 0 20 20" fill="currentColor" width="24"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+                <span>Click to attach invoice file (or it was auto-set from OCR scan)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="fErr" class="err-banner" style="display:none"></div>
+        <div class="form-actions">
+          <a href="/invoices" class="btn btn-ghost">Cancel</a>
+          <button type="submit" class="btn btn-primary" id="submitBtn">Save Invoice</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Company modal (shown after OCR) -->
+<div class="modal-overlay" id="compModal">
+  <div class="modal modal-sm">
+    <div class="modal-hdr"><h3>Which company is billed?</h3></div>
+    <div class="modal-body">
+      <p class="muted mb12">The invoice was scanned. Select which of your companies is being billed for this expense.</p>
+      <div class="fgroup"><label class="flabel required">Billed to</label>
+        <select id="modal_company" class="finput" onchange="handleModalComp(this)">
+          <option value="">— Select —</option>
+          {% for c in companies %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+          <option value="__new__">+ Add new company...</option>
+        </select>
+      </div>
+      <div class="fgroup" id="modalNewCompGrp" style="display:none"><label class="flabel">New Company Name</label>
+        <input type="text" id="modal_new_comp" class="finput" placeholder="Company name">
+      </div>
+    </div>
+    <div class="modal-ftr"><button class="btn btn-primary btn-block" onclick="applyCompany()">Confirm</button></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('f_inv_date').value = new Date().toISOString().split('T')[0];
+
+const ocrZone = document.getElementById('ocrZone');
+ocrZone.addEventListener('dragover', e=>{e.preventDefault();ocrZone.classList.add('drag-over');});
+ocrZone.addEventListener('dragleave', ()=>ocrZone.classList.remove('drag-over'));
+ocrZone.addEventListener('drop', e=>{e.preventDefault();ocrZone.classList.remove('drag-over');const f=e.dataTransfer.files[0];if(f)runOCR(f);});
+
+let ocrFileTransfer = null;
+
+async function runOCR(file) {
+  ocrFileTransfer = file;
+  show('ocrLoading'); hide('ocrIdle'); hide('ocrDone'); hide('ocrError');
+  const fd = new FormData(); fd.append('file', file);
+  try {
+    const r = await fetch('/invoices/ocr', {method:'POST',body:fd});
+    const d = await r.json();
+    if(d.ok) {
+      fillForm(d.data);
+      document.getElementById('f_ocr_raw').value = d.data.ocr_raw || '';
+      transferFileToInput(file);
+      show('ocrDone'); hide('ocrLoading');
+      openModal('compModal');
+    } else {
+      document.getElementById('ocrErrMsg').textContent = d.error;
+      show('ocrError'); hide('ocrLoading');
+    }
+  } catch(e) {
+    document.getElementById('ocrErrMsg').textContent = 'Network error';
+    show('ocrError'); hide('ocrLoading');
+  }
+}
+
+function fillForm(d) {
+  if(d.invoice_number) document.getElementById('f_inv_num').value = d.invoice_number;
+  if(d.invoice_date) document.getElementById('f_inv_date').value = d.invoice_date;
+  if(d.service) document.getElementById('f_service').value = d.service;
+  if(d.description) document.getElementById('f_desc').value = d.description;
+  if(d.amount) document.getElementById('f_amount').value = parseFloat(d.amount).toFixed(2);
+  if(d.vat_rate !== undefined) document.getElementById('f_vat').value = d.vat_rate;
+  document.getElementById('f_fees').value = parseFloat(d.fees||0).toFixed(2);
+  if(d.total_amount) document.getElementById('f_total').value = parseFloat(d.total_amount).toFixed(2);
+  // Set provider name raw for matching
+  if(d.provider_name) {
+    document.getElementById('f_new_prov').value = d.provider_name;
+    document.getElementById('newProvGrp').style.display = 'block';
+    document.getElementById('f_provider').value = '';
+  }
+}
+
+function transferFileToInput(file) {
+  const dt = new DataTransfer(); dt.items.add(file);
+  document.getElementById('invoiceFileInput').files = dt.files;
+  showFileInfo(document.getElementById('invoiceFileInput'));
+}
+
+function resetOCR() {
+  ocrFileTransfer = null;
+  show('ocrIdle'); hide('ocrLoading'); hide('ocrDone'); hide('ocrError');
+  document.getElementById('ocrFile').value = '';
+}
+
+function calcTotal() {
+  const a = parseFloat(document.getElementById('f_amount').value)||0;
+  const v = parseFloat(document.getElementById('f_vat').value)||0;
+  const f = parseFloat(document.getElementById('f_fees').value)||0;
+  document.getElementById('f_total').value = (a + a*v/100 + f).toFixed(2);
+}
+
+function handleProviderSel(sel) {
+  const g = document.getElementById('newProvGrp');
+  if(sel.value==='__new__'){g.style.display='block';sel.value='';}
+  else g.style.display='none';
+}
+function handleCompSel(sel) {
+  const g = document.getElementById('newCompGrp');
+  if(sel.value==='__new__'){g.style.display='block';sel.value='';}
+  else g.style.display='none';
+}
+function handleModalComp(sel) {
+  document.getElementById('modalNewCompGrp').style.display = sel.value==='__new__'?'block':'none';
+}
+
+function applyCompany() {
+  const sel = document.getElementById('modal_company');
+  const nc = document.getElementById('modal_new_comp').value.trim();
+  if(sel.value==='__new__' || (!sel.value && nc)) {
+    document.getElementById('f_company').value = '__new__';
+    document.getElementById('newCompGrp').style.display = 'block';
+    document.getElementById('f_new_comp').value = nc;
+  } else if(sel.value) {
+    document.getElementById('f_company').value = sel.value;
+    document.getElementById('newCompGrp').style.display = 'none';
+  } else { showToast('Please select a company','error'); return; }
+  closeModal('compModal');
+}
+
+function showFileInfo(input) {
+  if(input.files&&input.files[0]) {
+    const f=input.files[0];
+    document.getElementById('fileZoneContent').innerHTML=`<svg viewBox="0 0 20 20" fill="currentColor" width="20"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clip-rule="evenodd"/></svg><span><strong>${f.name}</strong> (${(f.size/1024).toFixed(1)}KB)</span>`;
+  }
+}
+
+async function submitForm(e) {
+  e.preventDefault();
+  const btn = document.getElementById('submitBtn');
+  btn.disabled=true; btn.textContent='Saving...';
+  const fd = new FormData(e.target);
+  const r = await fetch('/invoices/upload', {method:'POST',body:fd});
+  const d = await r.json();
+  if(d.ok){showToast('Invoice saved!');setTimeout(()=>location.href='/invoices',900);}
+  else {
+    document.getElementById('fErr').textContent=d.error||'Error saving';
+    document.getElementById('fErr').style.display='block';
+    btn.disabled=false;btn.textContent='Save Invoice';
+  }
+}
+
+function show(id){document.getElementById(id).style.display='flex';}
+function hide(id){document.getElementById(id).style.display='none';}
+</script>
+{% endblock %}

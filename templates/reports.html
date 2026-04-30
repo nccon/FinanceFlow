@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Reports — FinanceFlow{% endblock %}
+{% block page_title %}Reports{% endblock %}
+{% block content %}
+<div class="stat-grid">
+  <div class="stat-card blue"><div class="stat-ico"><svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clip-rule="evenodd"/></svg></div><div class="stat-val">{{ totals.cnt }}</div><div class="stat-lbl">Total Invoices</div></div>
+  <div class="stat-card green"><div class="stat-ico">€</div><div class="stat-val">€{{ "{:,.2f}".format(totals.net or 0) }}</div><div class="stat-lbl">Net Amount</div></div>
+  <div class="stat-card amber"><div class="stat-ico">%</div><div class="stat-val">€{{ "{:,.2f}".format(totals.vat or 0) }}</div><div class="stat-lbl">Total VAT</div></div>
+  <div class="stat-card purple"><div class="stat-ico">Σ</div><div class="stat-val">€{{ "{:,.2f}".format(totals.total or 0) }}</div><div class="stat-lbl">Grand Total</div></div>
+</div>
+
+<div class="reports-grid">
+  <div class="card">
+    <div class="card-hdr"><h3>Spend by Company</h3></div>
+    {% if by_company %}
+    <table class="tbl">
+      <thead><tr><th>Company</th><th>Invoices</th><th>Net</th><th>VAT</th><th>Total</th><th>Bar</th></tr></thead>
+      <tbody>
+      {% set max_total = by_company|map(attribute='total')|max %}
+      {% for r in by_company %}
+      <tr>
+        <td><span class="chip chip-blue">{{ r.name }}</span></td>
+        <td>{{ r.cnt }}</td>
+        <td>€{{ "{:,.2f}".format(r.net) }}</td>
+        <td class="muted">€{{ "{:,.2f}".format(r.vat) }}</td>
+        <td class="amount">€{{ "{:,.2f}".format(r.total) }}</td>
+        <td style="width:120px"><div class="mini-bar"><div class="mini-bar-fill" style="width:{{ (r.total/max_total*100)|round }}%"></div></div></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty">No data yet</div>{% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-hdr"><h3>Top Providers</h3></div>
+    {% if by_provider %}
+    <table class="tbl">
+      <thead><tr><th>Provider</th><th>Invoices</th><th>Total</th></tr></thead>
+      <tbody>
+      {% for r in by_provider %}
+      <tr><td>{{ r.name }}</td><td>{{ r.cnt }}</td><td class="amount">€{{ "{:,.2f}".format(r.total) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty">No data yet</div>{% endif %}
+  </div>
+
+  <div class="card full-span">
+    <div class="card-hdr"><h3>Monthly Breakdown</h3></div>
+    {% if by_month %}
+    <table class="tbl">
+      <thead><tr><th>Month</th><th>Invoices</th><th>Total</th><th>Bar</th></tr></thead>
+      <tbody>
+      {% set max_m = by_month|map(attribute='total')|max %}
+      {% for r in by_month %}
+      <tr>
+        <td>{{ r.month }}</td><td>{{ r.cnt }}</td>
+        <td class="amount">€{{ "{:,.2f}".format(r.total) }}</td>
+        <td style="width:200px"><div class="mini-bar"><div class="mini-bar-fill" style="width:{{ (r.total/max_m*100)|round }}%"></div></div></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<div class="empty">No monthly data yet</div>{% endif %}
+  </div>
+</div>
+{% endblock %}
